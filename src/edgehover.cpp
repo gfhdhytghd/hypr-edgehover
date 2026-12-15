@@ -10,8 +10,8 @@
 
 namespace {
 bool viewflowCaptureActive() {
-    if (!g_pPluginSystem) return false;
-    for (const auto* plugin : g_pPluginSystem->getAllPlugins()) {
+    if (!Plugins::system()) return false;
+    for (const auto* plugin : Plugins::system()->getAllPlugins()) {
         if (!plugin || plugin->m_name != "viewflow-hyprland" || !plugin->m_handle) continue;
         // Resolve from the currently loaded handle on every call. Retaining a
         // function pointer would be unsafe across plugin unload/reload.
@@ -50,12 +50,12 @@ bool viewflowCaptureActive() {
 #include <src/desktop/view/window/Window.hpp>
 #include <src/output/Monitor.hpp>
 #include <src/state/MonitorState.hpp>
-#include <src/managers/fullscreen/FullscreenController.hpp>
+#include <src/fullscreen/FullscreenController.hpp>
 #include <src/helpers/time/Time.hpp>
 #include <src/layout/LayoutManager.hpp>
-#include <src/managers/SeatManager.hpp>
-#include <src/managers/SessionLockManager.hpp>
-#include <src/managers/input/InputManager.hpp>
+#include <src/seat/SeatManager.hpp>
+#include <src/sessionLock/SessionLockManager.hpp>
+#include <src/input/InputManager.hpp>
 #include <src/protocols/XDGShell.hpp>
 #include <src/protocols/InputCapture.hpp>
 #include <src/protocols/core/Compositor.hpp>
@@ -295,7 +295,7 @@ PHLWINDOW stockWindowHit(const Vector2D& coords) {
 }
 
 PHLLS stockUpperLayerHit(const Vector2D& coords, PHLMONITOR monitor) {
-    if (!g_pCompositor || !monitor)
+    if (!Core::compositor() || !monitor)
         return nullptr;
 
     Vector2D layerLocal;
@@ -318,7 +318,7 @@ PHLLS stockUpperLayerHit(const Vector2D& coords, PHLMONITOR monitor) {
 }
 
 PHLLS stockLowerLayerHit(const Vector2D& coords, PHLMONITOR monitor) {
-    if (!g_pCompositor || !monitor)
+    if (!Core::compositor() || !monitor)
         return nullptr;
 
     Vector2D layerLocal;
@@ -340,8 +340,8 @@ PHLLS stockLowerLayerHit(const Vector2D& coords, PHLMONITOR monitor) {
 bool forcedFocusActive() {
     PHLWINDOW forcedFocus;
 
-    if (g_pInputManager)
-        forcedFocus = g_pInputManager->m_forcedFocus.lock();
+    if (Input::mgr())
+        forcedFocus = Input::mgr()->m_forcedFocus.lock();
     if (!forcedFocus && Desktop::viewState())
         forcedFocus = Desktop::viewState()->query().forceFocus().runWindow();
 
@@ -486,7 +486,7 @@ bool EdgeHover::bypassForCapture(Event::SCallbackInfo& info) {
 }
 
 bool EdgeHover::deliverSyntheticMotion(PHLWINDOW window, const Vector2D& targetPoint, const RuntimeConfig& config, SyntheticSource source, bool validateOnly) {
-    if (!window || !g_pCompositor || !g_pSeatManager || !g_pInputManager)
+    if (!window || !Core::compositor() || !Seat::mgr() || !Input::mgr())
         return false;
 
     // Recheck pinned drag targets too: special/modal state can change after selection.
@@ -515,7 +515,7 @@ bool EdgeHover::deliverSyntheticMotion(PHLWINDOW window, const Vector2D& targetP
         // Keep the exact pressed surface, as the fork's stock implicit grab
         // does. Retargeting even within one window sends leave and releases.
         surface = m_synthetic.surface.lock();
-        if (!surface || !surface->m_mapped || g_pSeatManager->m_state.pointerFocus.lock() != surface)
+        if (!surface || !surface->m_mapped || Seat::mgr()->m_state.pointerFocus.lock() != surface)
             return false;
         surfaceLocal = window->backend().isX11() ?
             window->backend().surfaceLocalToBuffer(clampedTargetPoint - window->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT)) :
@@ -545,14 +545,14 @@ bool EdgeHover::deliverSyntheticMotion(PHLWINDOW window, const Vector2D& targetP
 
     if (validateOnly)
         return m_synthetic.source == source && m_synthetic.target.lock() == window &&
-            surface->m_mapped && m_synthetic.surface.lock() == surface && g_pSeatManager->m_state.pointerFocus.lock() == surface;
+            surface->m_mapped && m_synthetic.surface.lock() == surface && Seat::mgr()->m_state.pointerFocus.lock() == surface;
 
-    g_pInputManager->m_borderIconDirection = BORDERICON_NONE;
-    Pointer::Cursor::overrideController->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
-    g_pInputManager->m_emptyFocusCursorSet = false;
-    g_pInputManager->m_lastFocusOnLS       = false;
-    g_pSeatManager->setPointerFocus(surface, surfaceLocal);
-    g_pSeatManager->sendPointerMotion(Time::millis(Time::steadyNow()), surfaceLocal);
+    Input::mgr()->m_borderIconDirection = BORDERICON_NONE;
+    Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
+    Input::mgr()->m_emptyFocusCursorSet = false;
+    Input::mgr()->m_lastFocusOnLS       = false;
+    Seat::mgr()->setPointerFocus(surface, surfaceLocal);
+    Seat::mgr()->sendPointerMotion(Time::millis(Time::steadyNow()), surfaceLocal);
 
     if (passForSource(config, source).keyboard && shouldFocusKeyboard(config, window) && Desktop::focusState())
         Desktop::focusState()->rawWindowFocus(window, Desktop::FOCUS_REASON_FFM, surface);
@@ -572,7 +572,7 @@ void EdgeHover::handleMouseMove(const Vector2D& coords, Event::SCallbackInfo& in
     // mouseMoveUnified sets m_lastInputMouse from this invocation's mouse
     // argument before emitting move. Physical mouse input must still work when
     // m_lastInputTouch is stale; touch refocus must retain stock hit testing.
-    if (g_pInputManager && g_pInputManager->m_lastInputTouch && !g_pInputManager->m_lastInputMouse) {
+    if (Input::mgr() && Input::mgr()->m_lastInputTouch && !Input::mgr()->m_lastInputMouse) {
         clearStickAndSynthetic();
         return;
     }
@@ -589,7 +589,7 @@ void EdgeHover::handleMouseMove(const Vector2D& coords, Event::SCallbackInfo& in
     }
 
     const RuntimeConfig config = readConfig();
-    if (!g_pInputManager || !g_pInputManager->hasHeldButtons())
+    if (!Input::mgr() || !Input::mgr()->hasHeldButtons())
         clearStickButtons();
 
     if (!config.enabled || info.cancelled || !resolveSyntheticMotion(coords, config, false)) {
@@ -602,12 +602,12 @@ void EdgeHover::handleMouseMove(const Vector2D& coords, Event::SCallbackInfo& in
 
     // The cancelled stock path skips this assignment. Without it, a return
     // to the last stock position can skip hit testing and leave our focus set.
-    g_pInputManager->m_lastCursorPosFloored = coords;
+    Input::mgr()->m_lastCursorPosFloored = coords;
     info.cancelled = true;
 }
 
 bool EdgeHover::resolveSyntheticMotion(const Vector2D& coords, const RuntimeConfig& config, bool validateOnly) {
-    if (!g_pCompositor || !g_pSeatManager || !g_pInputManager || !g_pSessionLockManager || !g_layoutManager) {
+    if (!Core::compositor() || !Seat::mgr() || !Input::mgr() || !SessionLock::mgr() || !Layout::mgr()) {
         return false;
     }
 
@@ -626,17 +626,17 @@ bool EdgeHover::resolveSyntheticMotion(const Vector2D& coords, const RuntimeConf
         .zones = config.zones,
     };
 
-    const bool hasHeldButtons = g_pInputManager->hasHeldButtons();
+    const bool hasHeldButtons = Input::mgr()->hasHeldButtons();
 
-    if (g_pSessionLockManager->isSessionLocked() || g_pInputManager->isConstrained() || g_pSeatManager->m_seatGrab || g_layoutManager->dragController()->target()) {
+    if (SessionLock::mgr()->isSessionLocked() || Input::mgr()->isConstrained() || Seat::mgr()->m_seatGrab || Layout::mgr()->dragController()->target()) {
         return false;
     }
 
-    if (!g_pInputManager->m_exclusiveKeyboardLSes.empty() || (hasHeldButtons && !m_stickButtons) || focusedWindowConfinesPointer() || forcedFocusActive()) {
+    if (!Input::mgr()->m_exclusiveKeyboardLSes.empty() || (hasHeldButtons && !m_stickButtons) || focusedWindowConfinesPointer() || forcedFocusActive()) {
         return false;
     }
 
-    if (g_pInputManager->m_relay.popupFromCoords(coords)) {
+    if (Input::mgr()->m_relay.popupFromCoords(coords)) {
         return false;
     }
 
@@ -732,15 +732,15 @@ bool EdgeHover::resolveSyntheticMotion(const Vector2D& coords, const RuntimeConf
 }
 
 bool EdgeHover::syntheticInputEligible(const RuntimeConfig& config) {
-    return g_pInputManager && !m_buttonBypass &&
-        resolveSyntheticMotion(g_pInputManager->getMouseCoordsInternal().floor(), config, true);
+    return Input::mgr() && !m_buttonBypass &&
+        resolveSyntheticMotion(Input::mgr()->getMouseCoordsInternal().floor(), config, true);
 }
 
 void EdgeHover::restoreStockMotion() {
     // simulateMouseMovement subtracts (1,1) from the cached position. Start
     // from the real position so that subtraction always forces a new hit test.
-    g_pInputManager->m_lastCursorPosFloored = g_pInputManager->getMouseCoordsInternal().floor();
-    g_pInputManager->simulateMouseMovement();
+    Input::mgr()->m_lastCursorPosFloored = Input::mgr()->getMouseCoordsInternal().floor();
+    Input::mgr()->simulateMouseMovement();
 }
 
 void EdgeHover::handleMouseButton(const IPointer::SButtonEvent& event, Event::SCallbackInfo& info) {
@@ -776,12 +776,12 @@ void EdgeHover::handleMouseButton(const IPointer::SButtonEvent& event, Event::SC
     }
 
     clearSynthetic();
-    if (g_pInputManager) {
+    if (Input::mgr()) {
         // Stock may refocus repeatedly after this listener returns. An idle
         // cannot run until synchronous button processing has finished.
-        if (!m_buttonBypassIdle && g_pCompositor && g_pCompositor->m_wlDisplay) {
+        if (!m_buttonBypassIdle && Core::compositor() && Core::compositor()->m_wlDisplay) {
             m_buttonBypassIdle = wl_event_loop_add_idle(
-                wl_display_get_event_loop(g_pCompositor->m_wlDisplay),
+                wl_display_get_event_loop(Core::compositor()->m_wlDisplay),
                 [](void* data) {
                     auto& owner = *static_cast<EdgeHover*>(data);
                     owner.m_buttonBypassIdle = nullptr;
@@ -814,7 +814,7 @@ void EdgeHover::handleMouseAxis(const IPointer::SAxisEvent& event, Event::SCallb
         return;
 
     clearSynthetic();
-    if (g_pInputManager) {
+    if (Input::mgr()) {
         m_bypassNext = true;
         restoreStockMotion();
     }

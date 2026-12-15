@@ -88,11 +88,11 @@ static void occlusionCase(EdgeHover& e) {
 }
 static void cursorCase(EdgeHover& e) {
  reset(e);addWindow(100,mon->m_activeWorkspace);
- input.m_borderIconDirection=3;Pointer::Cursor::overrideController->edge=true;
- Pointer::Cursor::overrideController->other=true;
+ input.m_borderIconDirection=3;Pointer::Cursor::overrideController()->edge=true;
+ Pointer::Cursor::overrideController()->other=true;
  move(e);
  assert(e.m_synthetic.active && input.m_borderIconDirection==BORDERICON_NONE);
- assert(!Pointer::Cursor::overrideController->edge && Pointer::Cursor::overrideController->other);
+ assert(!Pointer::Cursor::overrideController()->edge && Pointer::Cursor::overrideController()->other);
  std::cout<<"review cursor: clear border cache and override, preserve other override groups PASS\n";
 }
 static void reviewCases(EdgeHover& e,const std::string& name) {

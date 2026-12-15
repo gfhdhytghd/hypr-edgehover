@@ -8,19 +8,21 @@
 #include <any>
 #include <src/helpers/WLClasses.hpp>
 #include <src/helpers/time/Timer.hpp>
-#include <src/managers/input/InputMethodRelay.hpp>
-#include <src/managers/input/PointerConstraintController.hpp>
+#include <src/input/InputMethodRelay.hpp>
+#include <src/input/PointerConstraintController.hpp>
+#include <src/input/BorderIconDirection.hpp>
 #include <src/helpers/signal/Signal.hpp>
 #include <src/desktop/view/WLSurface.hpp>
 #include <src/devices/IPointer.hpp>
 #include <src/devices/ITouch.hpp>
 #include <src/devices/IKeyboard.hpp>
 #include <src/devices/Tablet.hpp>
-#include <src/managers/SessionLockManager.hpp>
-#include <src/managers/SeatManager.hpp>
+#include <src/sessionLock/SessionLockManager.hpp>
+#include <src/seat/SeatManager.hpp>
+#include <src/helpers/memory/ManagerRegistry.hpp>
 
 #pragma push_macro("private")
 #undef private
 #define private public
-#include <src/managers/input/InputManager.hpp>
+#include <src/input/InputManager.hpp>
 #pragma pop_macro("private")

@@ -65,22 +65,22 @@ struct HitTester{SP<CWLSurfaceResource> windowSurfaceAt(Vector2D p,PHLWINDOW w,V
 struct ViewTracker{std::vector<PHLWINDOW> data;auto& windows(){return data;} HitTester hitTest(){return{};}};
 static ViewTracker* viewState(){static ViewTracker v;return &v;}}
 constexpr int BORDERICON_NONE=0;
-namespace Pointer::Cursor {constexpr int CURSOR_OVERRIDE_WINDOW_EDGE=1;struct Override {bool edge=false,other=false;void unsetOverride(int){edge=false;}};static auto overrideController=std::make_shared<Override>();}
+namespace Pointer::Cursor {constexpr int CURSOR_OVERRIDE_WINDOW_EDGE=1;struct Override {bool edge=false,other=false;void unsetOverride(int){edge=false;}};static auto* overrideController(){static Override controller;return &controller;}}
 struct FakeInput {Vector2D cursor{1,400}, m_lastCursorPosFloored; Vector2D getMouseCoordsInternal(){return cursor;} int m_borderIconDirection=BORDERICON_NONE;bool held=false,constrained=false;int simulations=0;std::vector<int> m_exclusiveKeyboardLSes; bool m_emptyFocusCursorSet=false,m_lastFocusOnLS=false,m_lastInputTouch=false,m_lastInputMouse=true;
  struct Relay{bool popup=false;bool popupFromCoords(Vector2D){return popup;}}m_relay;
  bool hasHeldButtons(){return held;} bool isConstrained(){return constrained;} void simulateMouseMovement(){++simulations;if(simulation)simulation();}
 };
-static FakeInput input; static auto* g_pInputManager=&input;
+static FakeInput input; namespace Input {static auto* mgr(){return &input;}}
 struct FakeSeat{bool m_seatGrab=false;int motions=0;Vector2D lastMotion;SP<CWLSurfaceResource> pointer;
  struct State{WP<CWLSurfaceResource> pointerFocus;}m_state;
  bool pressed=false;int autoReleases=0;
  void setPointerFocus(SP<CWLSurfaceResource> s,Vector2D){if(pointer!=s && pressed){++autoReleases;pressed=false;}pointer=s;m_state.pointerFocus=s;} void sendPointerMotion(int,Vector2D p){++motions;lastMotion=p;}};
-static FakeSeat seat;static auto* g_pSeatManager=&seat;
-struct Lock{bool locked=false;bool isSessionLocked(){return locked;}};static Lock lock;static auto* g_pSessionLockManager=&lock;
-struct Layout {struct Drag{bool value=false;bool target(){return value;}} drag;auto* dragController(){return &drag;}};
-static Layout layout;static auto* g_layoutManager=&layout;
+static FakeSeat seat;namespace Seat {static auto* mgr(){return &seat;}}
+struct Lock{bool locked=false;bool isSessionLocked(){return locked;}};static Lock lock;namespace SessionLock {static auto* mgr(){return &lock;}}
+struct FakeLayout {struct Drag{bool value=false;bool target(){return value;}} drag;auto* dragController(){return &drag;}};
+static FakeLayout layout;namespace Layout {static auto* mgr(){return &layout;}}
 struct FakeCompositor {wl_display* m_wlDisplay=wl_display_create();};
-static FakeCompositor compositor;static auto* g_pCompositor=&compositor;
+static FakeCompositor compositor;namespace Core {static auto* compositor(){return &::compositor;}}
 namespace Time {static int steadyNow(){return 0;}static int millis(int x){return x;}}
 
 namespace Config {using INTEGER=long;}
