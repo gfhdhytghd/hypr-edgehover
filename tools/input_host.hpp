@@ -73,6 +73,7 @@ struct FakeInput {Vector2D cursor{1,400}, m_lastCursorPosFloored; Vector2D getMo
 static FakeInput input; namespace Input {static auto* mgr(){return &input;}}
 struct FakeSeat{bool m_seatGrab=false;int motions=0;Vector2D lastMotion;SP<CWLSurfaceResource> pointer;
  struct State{WP<CWLSurfaceResource> pointerFocus;}m_state;
+ const State& state() const{return m_state;}
  bool pressed=false;int autoReleases=0;
  void setPointerFocus(SP<CWLSurfaceResource> s,Vector2D){if(pointer!=s && pressed){++autoReleases;pressed=false;}pointer=s;m_state.pointerFocus=s;} void sendPointerMotion(int,Vector2D p){++motions;lastMotion=p;}};
 static FakeSeat seat;namespace Seat {static auto* mgr(){return &seat;}}

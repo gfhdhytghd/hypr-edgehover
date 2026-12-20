@@ -515,7 +515,7 @@ bool EdgeHover::deliverSyntheticMotion(PHLWINDOW window, const Vector2D& targetP
         // Keep the exact pressed surface, as the fork's stock implicit grab
         // does. Retargeting even within one window sends leave and releases.
         surface = m_synthetic.surface.lock();
-        if (!surface || !surface->m_mapped || Seat::mgr()->m_state.pointerFocus.lock() != surface)
+        if (!surface || !surface->m_mapped || Seat::mgr()->state().pointerFocus.lock() != surface)
             return false;
         surfaceLocal = window->backend().isX11() ?
             window->backend().surfaceLocalToBuffer(clampedTargetPoint - window->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT)) :
@@ -545,7 +545,7 @@ bool EdgeHover::deliverSyntheticMotion(PHLWINDOW window, const Vector2D& targetP
 
     if (validateOnly)
         return m_synthetic.source == source && m_synthetic.target.lock() == window &&
-            surface->m_mapped && m_synthetic.surface.lock() == surface && Seat::mgr()->m_state.pointerFocus.lock() == surface;
+            surface->m_mapped && m_synthetic.surface.lock() == surface && Seat::mgr()->state().pointerFocus.lock() == surface;
 
     Input::mgr()->m_borderIconDirection = BORDERICON_NONE;
     Pointer::Cursor::overrideController()->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
