@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include <src/devices/IPointer.hpp>
 #include <src/event/EventBus.hpp>
 #include <src/helpers/math/Math.hpp>
 #include <src/plugins/PluginAPI.hpp>
