@@ -26,6 +26,7 @@ hl.config({
             gap_pass = "hover,click,scroll,keyboard",
             layer_pass = "hover,keyboard",
             layer_namespaces = "",
+            layer_namespaces_exclude = "",
             overhang_pass = "hover,keyboard",
             overhang_threshold = 8,
             overhang_edge_width = 0,
@@ -47,6 +48,7 @@ hl.config({
 - `gap_pass` (`str`, default `"hover,click,scroll,keyboard"`): forwarded event classes for pure outer-gap forwarding.
 - `layer_pass` (`str`, default `"hover,keyboard"`): forwarded event classes when the stock hit is a layer surface such as a bar.
 - `layer_namespaces` (`str`, default empty): comma-separated layer-surface namespace allow-list for the LAYER scenario. Empty means all namespaces.
+- `layer_namespaces_exclude` (`str`, default empty): comma-separated layer-surface namespace exclusion list. Both lists trim names and match exactly, case-sensitively. Exclusion wins over the allow-list. Use this to keep an auto-hidden dock's edge strip receiving pointer enter instead of forwarding to the adjacent window.
 - `overhang_pass` (`str`, default `"hover,keyboard"`): forwarded event classes when the stock hit is a thin overhanging window strip.
 - `overhang_threshold` (`int`, default `8`): visible goal thickness in pixels at or below which a window is considered an overhang. Thin windows are skipped as forwarding targets and do not block target selection behind them.
 - `overhang_edge_width` (`int`, default `0`): optional physical-edge limit for OVERHANG forwarding. `0` engages over the whole exposed overhang strip; values greater than `0` additionally require the pointer to be within that many pixels of the enabled monitor edge.
@@ -63,7 +65,7 @@ Hyprland skips its mouse-move path when the floored cursor coordinates are uncha
 
 Bars do not receive hover feedback, tooltips, or hover styling inside active LAYER steal zones, because hover is being forwarded to the target window. Outside the `steal_edge_width` strip, the bar behaves normally.
 
-Auto-hiding docks and bars that reveal themselves from a thin input strip at the screen edge do not open while a window can receive the forwarded motion. With the default `layer_namespaces = ""` and `steal_edge_width = 2`, that strip counts as a LAYER hit, so the dock never gets pointer enter. To keep such a dock working, set `layer_namespaces` to the layers that should forward and leave the dock out. `hyprctl layers` lists the namespaces.
+Auto-hiding docks and bars that reveal themselves from a thin input strip at the screen edge do not open while a window can receive the forwarded motion. With the default `layer_namespaces = ""` and `steal_edge_width = 2`, that strip counts as a LAYER hit, so the dock never gets pointer enter. To keep such a dock working, add its namespace to `layer_namespaces_exclude`. `hyprctl layers` lists the namespaces.
 
 With `input:off_window_axis_events = 2` or `3`, OVERHANG scroll forwarding can inherit Hyprland's stock off-window axis motion behavior and emit a motion event clamped relative to the thin overhanging window.
 

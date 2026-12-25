@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cctype>
 #include <csignal>
 #include <cstdlib>
 #include <cstdint>
@@ -14,6 +15,7 @@
 #include <ranges>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "geometry.hpp"
 template<class T> using SP=std::shared_ptr<T>;
@@ -46,7 +48,7 @@ struct FakeWindow { bool m_isMapped=true,hidden=false,m_isX11=false,m_X11Shouldn
  bool isHidden(){return hidden;} bool acceptsInput(){return input;} auto wlSurface(){return surf;}
 };
 using PHLWINDOW=SP<FakeWindow>; using PHLWINDOWREF=std::weak_ptr<FakeWindow>;
-struct FakeLayer{}; using PHLLS=SP<FakeLayer>;
+struct FakeLayer{std::string m_namespace;}; using PHLLS=SP<FakeLayer>;
 using HANDLE=void*; struct CHyprSignalListener{};
 namespace Event {struct SCallbackInfo {bool cancelled=false;};}
 constexpr int WL_POINTER_BUTTON_STATE_RELEASED=0,WL_POINTER_BUTTON_STATE_PRESSED=1;
