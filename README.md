@@ -63,6 +63,8 @@ Hyprland skips its mouse-move path when the floored cursor coordinates are uncha
 
 Bars do not receive hover feedback, tooltips, or hover styling inside active LAYER steal zones, because hover is being forwarded to the target window. Outside the `steal_edge_width` strip, the bar behaves normally.
 
+Auto-hiding docks and bars that reveal themselves from a thin input strip at the screen edge do not open while a window can receive the forwarded motion. With the default `layer_namespaces = ""` and `steal_edge_width = 2`, that strip counts as a LAYER hit, so the dock never gets pointer enter. To keep such a dock working, set `layer_namespaces` to the layers that should forward and leave the dock out. `hyprctl layers` lists the namespaces.
+
 With `input:off_window_axis_events = 2` or `3`, OVERHANG scroll forwarding can inherit Hyprland's stock off-window axis motion behavior and emit a motion event clamped relative to the thin overhanging window.
 
 Windows whose visible goal edge thickness is less than or equal to `overhang_threshold` are treated as overhang strips and are never selected as edge-hover targets, including in the GAP scenario.
