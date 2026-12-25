@@ -16,11 +16,12 @@ fixtures = Path(__file__).resolve().parent
 src = (root / "src/edgehover.cpp").read_text()
 hdr = (root / "src/edgehover.hpp").read_text()
 helpers = src[src.index("Rect boxToRect("):src.index("bool noFocus(")]
+policy = src[src.index("std::string trim("):src.index("PHLWINDOW stockWindowHit(")]
 methods = src[src.index("void EdgeHover::clearSynthetic()"):]
 cls = hdr[hdr.index("namespace hypr_edgehover {"):].replace("  private:", "  public:")
 destructor = src[src.index("EdgeHover::~EdgeHover()"):src.index("bool EdgeHover::initialize()")]
 code = ((fixtures / "input_host.hpp").read_text() + cls +
-        "\nnamespace hypr_edgehover { namespace {\n" + helpers + "} }\n" +
+        "\nnamespace hypr_edgehover { namespace {\n" + helpers + policy + "} }\n" +
         (fixtures / "input_bridge.hpp").read_text() + destructor + methods +
         (fixtures / "input_cases.cpp").read_text() +
         (fixtures / "review_cases.cpp").read_text())

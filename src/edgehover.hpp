@@ -38,6 +38,7 @@ struct RuntimeConfig {
     PassSet                  gapPass       = {.hover = true, .click = true, .scroll = true, .keyboard = true};
     PassSet                  layerPass     = {.hover = true, .keyboard = true};
     std::vector<std::string> layerNamespaces;
+    std::vector<std::string> layerNamespacesExclude;
     PassSet                  overhangPass      = {.hover = true, .keyboard = true};
     double                   overhangThreshold = 8.0;
     double                   overhangEdgeWidth = 0.0;
@@ -105,6 +106,7 @@ class EdgeHover {
     mutable PassSetCache    m_layerPassCache;
     mutable PassSetCache    m_overhangPassCache;
     mutable StringListCache m_layerNamespacesCache;
+    mutable StringListCache m_layerNamespacesExcludeCache;
     mutable ZoneRangesCache m_zonesTopCache;
     mutable ZoneRangesCache m_zonesBottomCache;
     mutable ZoneRangesCache m_zonesLeftCache;

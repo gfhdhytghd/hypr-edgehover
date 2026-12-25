@@ -72,6 +72,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     STRING_CONF("gap_pass", "hover,click,scroll,keyboard");
     STRING_CONF("layer_pass", "hover,keyboard");
     STRING_CONF("layer_namespaces", "");
+    STRING_CONF("layer_namespaces_exclude", "");
     STRING_CONF("overhang_pass", "hover,keyboard");
     INT_CONF("overhang_threshold", 8);
     INT_CONF("overhang_edge_width", 0);

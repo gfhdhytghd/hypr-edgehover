@@ -6,13 +6,48 @@ static void reset(EdgeHover& e) {
  cfg.zones={parseZones("0-100"),parseZones("0-100"),parseZones("0-100"),parseZones("0-100")};
  mon->m_activeSpecialWorkspace.reset();Desktop::focusState()->current.reset();
  Desktop::focusState()->rawCalls=Desktop::focusState()->fullCalls=0;
- Desktop::viewState()->data.clear();stockHit={};e.clearStickAndSynthetic();
+ Desktop::viewState()->data.clear();stockHit={};upperLayerHit.reset();lowerLayerHit.reset();e.clearStickAndSynthetic();
 }
 static PHLWINDOW addWindow(double x, PHLWORKSPACE ws) {
  auto w=std::make_shared<FakeWindow>();w->pos.x=x;w->m_monitor=mon;w->m_workspace=ws;
  Desktop::viewState()->data.push_back(w);return w;
 }
 static void move(EdgeHover& e) {Event::SCallbackInfo info;e.handleMouseMove({1,400},info);}
+static void layerNamespaceCases(EdgeHover& e) {
+ struct Case {const char* allow;const char* exclude;bool forwards;};
+ for(bool upper : {true,false}) {
+  reset(e);auto target=addWindow(100,mon->m_activeWorkspace);
+  auto layer=std::make_shared<FakeLayer>();layer->m_namespace="dock";
+  (upper?upperLayerHit:lowerLayerHit)=layer;
+  // Keep the same owner to exercise cache refresh and clearing a stale target.
+  for(const auto& c : std::array{
+   Case{"","",true},
+   Case{"","dock",false},
+   Case{"","bar",true},
+   Case{"dock","dock",false},
+   Case{"dock","",true},
+   Case{"bar","",false},
+   Case{""," bar, dock , ,",false},
+   Case{"","Dock",true},
+   Case{"","dock-extra",true},
+   Case{" bar, dock ","",true},
+   Case{"Dock","",false},
+  }) {
+   cfg.layerNamespaces=cachedStringList(c.allow,false,e.m_layerNamespacesCache);
+   cfg.layerNamespacesExclude=cachedStringList(c.exclude,false,e.m_layerNamespacesExcludeCache);
+   int motions=seat.motions;
+   Event::SCallbackInfo info;e.handleMouseMove({1,400},info);
+   assert(info.cancelled==c.forwards && e.m_synthetic.active==c.forwards);
+   if(c.forwards) {
+    assert(e.m_synthetic.source==SyntheticSource::Layer && e.m_synthetic.target.lock()==target);
+    assert(seat.pointer==target->surf->data && seat.motions==motions+1);
+   } else {
+    assert(e.m_synthetic.target.expired() && e.m_synthetic.surface.expired() && seat.motions==motions);
+   }
+  }
+ }
+ std::cout<<"layer namespaces: defaults, exclusion precedence, allow-list, trimming and exact case-sensitive matching on upper/lower layers PASS\n";
+}
 static void fullscreenFocusCase(EdgeHover& e) {
  reset(e);
  auto target=addWindow(100,mon->m_activeWorkspace);
@@ -180,6 +215,7 @@ int main(int argc, char** argv) {
  assert(!e.m_synthetic.active&&!e.m_stickButtons);
  std::cout<<"sticky targets: recheck special/modal input blocking PASS\n";
  backendCases(e);
+ layerNamespaceCases(e);
  fullscreenFocusCase(e);
  buttonCases(e);
  staleHoverCases(e);

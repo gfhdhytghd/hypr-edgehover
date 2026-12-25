@@ -283,6 +283,8 @@ PassSet passForSource(const RuntimeConfig& config, SyntheticSource source) {
 bool layerNamespaceMatches(const RuntimeConfig& config, PHLLS layerSurface) {
     if (!layerSurface)
         return false;
+    if (std::ranges::any_of(config.layerNamespacesExclude, [&](const std::string& name) { return name == layerSurface->m_namespace; }))
+        return false;
     if (config.layerNamespaces.empty())
         return true;
 
@@ -416,6 +418,7 @@ RuntimeConfig EdgeHover::readConfig() const {
     static const auto PGAPPASS       = PluginConfigValue<std::string>("plugin:hypr_edgehover:gap_pass");
     static const auto PLAYERPASS     = PluginConfigValue<std::string>("plugin:hypr_edgehover:layer_pass");
     static const auto PLAYERNAMES    = PluginConfigValue<std::string>("plugin:hypr_edgehover:layer_namespaces");
+    static const auto PLAYERNAMESEXCLUDE = PluginConfigValue<std::string>("plugin:hypr_edgehover:layer_namespaces_exclude");
     static const auto POVERHANGPASS  = PluginConfigValue<std::string>("plugin:hypr_edgehover:overhang_pass");
     static const auto POVERHANGTHRESHOLD = PluginConfigValue<Config::INTEGER>("plugin:hypr_edgehover:overhang_threshold");
     static const auto POVERHANGEDGEWIDTH = PluginConfigValue<Config::INTEGER>("plugin:hypr_edgehover:overhang_edge_width");
@@ -436,6 +439,7 @@ RuntimeConfig EdgeHover::readConfig() const {
         .gapPass = cachedPassSet(*PGAPPASS, m_gapPassCache),
         .layerPass = cachedPassSet(*PLAYERPASS, m_layerPassCache),
         .layerNamespaces = cachedStringList(*PLAYERNAMES, false, m_layerNamespacesCache),
+        .layerNamespacesExclude = cachedStringList(*PLAYERNAMESEXCLUDE, false, m_layerNamespacesExcludeCache),
         .overhangPass = cachedPassSet(*POVERHANGPASS, m_overhangPassCache),
         .overhangThreshold = static_cast<double>(std::max<Config::INTEGER>(0, *POVERHANGTHRESHOLD)),
         .overhangEdgeWidth = static_cast<double>(std::max<Config::INTEGER>(0, *POVERHANGEDGEWIDTH)),
